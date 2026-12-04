@@ -22429,5 +22429,12 @@
         "other": [["count"], " más esperan fuera de este filtro."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Razonamiento",
+  "1091e00dcd48b673": "Detallado",
+  "392ed4e2880c653d": "Vista de la transcripción",
+  "56d0b912aa643fb0": "Lo que empieza desplegado en un hilo. Normal mantiene la actividad plegada, Razonamiento despliega el razonamiento del agente y Detallado también despliega las llamadas a herramientas, su salida y los turnos terminados.",
+  "808a57f29ff28511": "Restablecer la vista de la transcripción",
+  "c078e2c1ef8788a1": "vista transcripción detallado razonamiento normal desplegar abierto por defecto herramienta salida turnos"
 }

@@ -22445,5 +22445,12 @@
         "other": [["count"], " outras aguardam fora deste filtro."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Raciocínio",
+  "1091e00dcd48b673": "Detalhado",
+  "392ed4e2880c653d": "Visualização da transcrição",
+  "56d0b912aa643fb0": "O que começa expandido em uma conversa. Normal mantém a atividade recolhida, Raciocínio expande o raciocínio do agente e Detalhado também expande chamadas de ferramentas, sua saída e turnos concluídos.",
+  "808a57f29ff28511": "Redefinir a visualização da transcrição",
+  "c078e2c1ef8788a1": "visualização transcrição detalhado raciocínio normal expandir aberto por padrão ferramenta saída turnos"
 }

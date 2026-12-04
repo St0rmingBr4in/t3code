@@ -22137,5 +22137,12 @@
         "other": [["count"], " more wait outside this filter."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Thinking",
+  "1091e00dcd48b673": "Verbose",
+  "392ed4e2880c653d": "Transcript view",
+  "56d0b912aa643fb0": "What starts open in a thread. Normal keeps activity folded, Thinking opens the agent's thinking, and Verbose also opens tool calls, their output, and finished turns.",
+  "808a57f29ff28511": "Reset transcript view to default",
+  "c078e2c1ef8788a1": "transcript view verbose thinking normal expand open by default reasoning tool output worked for folds"
 }

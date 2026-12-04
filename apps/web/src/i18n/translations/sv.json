@@ -15109,14 +15109,28 @@
     "+ resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3a11ba8042e776cd": [
     ["results"],
     " resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3f7cc599f76d9a2b": "Kontrollerar filåtkomst…",
   "1dba319be363366f": "Inga resultat hittades.",
@@ -22268,5 +22282,12 @@
         "other": [["count"], " till väntar utanför det här filtret."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Tänkande",
+  "1091e00dcd48b673": "Utförlig",
+  "392ed4e2880c653d": "Transkriptvy",
+  "56d0b912aa643fb0": "Vad som är utfällt i en tråd från början. Normal håller aktivitet hopfälld, Tänkande fäller ut agentens tänkande och Utförlig fäller även ut verktygsanrop, deras utdata och avslutade turer.",
+  "808a57f29ff28511": "Återställ transkriptvyn till standard",
+  "c078e2c1ef8788a1": "transkriptvy utförlig tänkande normal fäll ut öppen som standard resonemang verktyg utdata turer"
 }

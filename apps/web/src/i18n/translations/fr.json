@@ -22540,5 +22540,12 @@
         "other": [["count"], " autres attendent hors de ce filtre."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Réflexion",
+  "1091e00dcd48b673": "Détaillé",
+  "392ed4e2880c653d": "Affichage de la transcription",
+  "56d0b912aa643fb0": "Ce qui s’affiche déplié dans un fil. Normal garde l’activité repliée, Réflexion déplie la réflexion de l’agent, et Détaillé déplie aussi les appels d’outils, leur sortie et les tours terminés.",
+  "808a57f29ff28511": "Réinitialiser l’affichage de la transcription",
+  "c078e2c1ef8788a1": "affichage transcription détaillé réflexion normal déplier ouvert par défaut raisonnement sortie outil tours"
 }
