@@ -38,6 +38,7 @@ import {
   type MessagesTimelineRow,
   workEntryDisplayLabel,
   workEntryReadOutput,
+  isWorkGroupExpanded,
 } from "./MessagesTimeline.logic";
 import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 
@@ -5645,4 +5646,14 @@ it("updates cached rows whose spacing or setup handoff changed without new conte
     cached,
   );
   expect(next.result).toEqual([{ ...setup, embedded: true }, settledWorking]);
+});
+
+describe("isWorkGroupExpanded", () => {
+  it("opens groups by default unless the user closed them", () => {
+    const input = { workGroupsOpenByDefault: true, collapsedWorkGroupIds: new Set(["closed"]) };
+    expect(isWorkGroupExpanded(input, "group")).toBe(true);
+    expect(isWorkGroupExpanded(input, "closed")).toBe(false);
+    expect(isWorkGroupExpanded({ expandedWorkGroupIds: new Set(["group"]) }, "group")).toBe(true);
+    expect(isWorkGroupExpanded({}, "group")).toBe(false);
+  });
 });

@@ -24045,5 +24045,12 @@
         "other": [["count"], " kolejnych czeka poza tym filtrem."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normalny",
+  "554c7f5b8a807a7b": "Myślenie",
+  "1091e00dcd48b673": "Szczegółowy",
+  "392ed4e2880c653d": "Widok transkrypcji",
+  "56d0b912aa643fb0": "Co jest rozwinięte w wątku od początku. Normalny zwija aktywność, Myślenie rozwija myślenie agenta, a Szczegółowy rozwija też wywołania narzędzi, ich wynik i zakończone tury.",
+  "808a57f29ff28511": "Przywróć domyślny widok transkrypcji",
+  "c078e2c1ef8788a1": "widok transkrypcji szczegółowy myślenie normalny rozwiń domyślnie otwarte rozumowanie narzędzie wynik tury"
 }

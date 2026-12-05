@@ -22495,5 +22495,12 @@
         "other": [["count"], " weitere warten außerhalb dieses Filters."]
       }
     ]
-  ]
+  ],
+  "fc3f756d875cdf47": "Normal",
+  "554c7f5b8a807a7b": "Denken",
+  "1091e00dcd48b673": "Ausführlich",
+  "392ed4e2880c653d": "Verlaufsansicht",
+  "56d0b912aa643fb0": "Was in einem Thread aufgeklappt beginnt. Normal hält Aktivität eingeklappt, Denken klappt das Denken des Agenten auf, und Ausführlich klappt auch Tool-Aufrufe, ihre Ausgabe und abgeschlossene Runden auf.",
+  "808a57f29ff28511": "Verlaufsansicht auf Standard zurücksetzen",
+  "c078e2c1ef8788a1": "verlaufsansicht ausführlich denken normal aufklappen standardmäßig offen begründung tool ausgabe runden"
 }

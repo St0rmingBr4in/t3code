@@ -26,6 +26,7 @@ import {
   SidebarProjectSortOrder,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
+  TranscriptView,
 } from "@t3tools/contracts/settings";
 import {
   managedUpdatesDenial,
@@ -610,6 +611,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.toolCallVisibility !== DEFAULT_UNIFIED_SETTINGS.toolCallVisibility
       ? [gt`Tool calls in chat`]
+      : []),
+    ...(settings.transcriptView !== DEFAULT_UNIFIED_SETTINGS.transcriptView
+      ? [gt`Transcript view`]
       : []),
     ...(settings.screenReaderAnnouncements !== DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements
       ? [gt`Screen reader announcements`]
@@ -1465,6 +1469,7 @@ export function ChatSettingsPanel() {
 
       <SettingsSection id="activity" title={gt`Activity`}>
         <ToolCallVisibilityRow />
+        <TranscriptViewRow />
       </SettingsSection>
 
       <SettingsSection id="screen-reader" title={gt`Screen reader`}>
@@ -1520,6 +1525,57 @@ function ToolCallVisibilityRow() {
             {ToolCallVisibility.literals.map((value) => (
               <SelectItem key={value} value={value}>
                 {messages(TOOL_CALL_VISIBILITY_LABELS[value])}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      }
+    />
+  );
+}
+
+const TRANSCRIPT_VIEW_LABELS: Record<TranscriptView, string | Msg> = {
+  normal: msg({ context: "transcript view" })`Normal`,
+  thinking: msg({ context: "transcript view" })`Thinking`,
+  verbose: msg({ context: "transcript view" })`Verbose`,
+};
+
+const isTranscriptView = Schema.is(TranscriptView);
+
+function TranscriptViewRow() {
+  const messages = useMessages();
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      {...setting("transcript-view")}
+      description={gt`What starts open in a thread. Normal keeps activity folded, Thinking opens the agent's thinking, and Verbose also opens tool calls, their output, and finished turns.`}
+      resetAction={
+        settings.transcriptView !== DEFAULT_UNIFIED_SETTINGS.transcriptView ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset transcript view to default`}
+            onClick={() =>
+              updateSettings({ transcriptView: DEFAULT_UNIFIED_SETTINGS.transcriptView })
+            }
+          />
+        ) : null
+      }
+      control={
+        <Select
+          value={settings.transcriptView}
+          onValueChange={(value) => {
+            if (isTranscriptView(value)) updateSettings({ transcriptView: value });
+          }}
+        >
+          <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Transcript view`}>
+            <SelectValue>{messages(TRANSCRIPT_VIEW_LABELS[settings.transcriptView])}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {TranscriptView.literals.map((value) => (
+              <SelectItem key={value} value={value}>
+                {messages(TRANSCRIPT_VIEW_LABELS[value])}
               </SelectItem>
             ))}
           </SelectPopup>

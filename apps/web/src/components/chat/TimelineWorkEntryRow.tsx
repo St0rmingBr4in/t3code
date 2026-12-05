@@ -36,6 +36,8 @@ import {
   workLogEntryIsToolLike,
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
+import { useClientSettings } from "../../hooks/useSettings";
+import { setEntryOpen, workEntryIsOpen } from "./transcriptView";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
@@ -374,16 +376,17 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? notificationChildThreadId(workEntry.projectedItem.item.source)
       : undefined;
   const groupView = use(WorkGroupViewCtx);
-  const expandedEntries =
-    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const viewState = groupView?.state ?? ctx.workGroupViewState;
+  const transcriptView = useClientSettings((settings) => settings.transcriptView);
+  const [expanded, setExpanded] = useState(() =>
+    workEntryIsOpen(viewState, transcriptView, workEntry),
+  );
   const syncLayout = useSyncLayout();
   const toggleExpanded = () => {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
-    if (next) expandedEntries.add(workEntry.id);
-    else expandedEntries.delete(workEntry.id);
+    setEntryOpen(viewState, workEntry.id, next);
     setExpanded(next);
     syncLayout();
   };

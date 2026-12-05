@@ -94,6 +94,7 @@ import {
   resolveTimelineMinimapHitStrip,
   TIMELINE_MINIMAP_TARGET_OFFSET,
   timelineTurnFoldRunIdsByEntryId,
+  isWorkGroupExpanded,
   timelineRowHistoryEndOrdinal,
   liveAnswerPreview,
   type MessagesTimelineRow,
@@ -150,6 +151,7 @@ import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
 import { useClientSettings } from "../../hooks/useSettings";
+import { opensByDefault, toggledSet, withDefaultOpen } from "./transcriptView";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -163,6 +165,7 @@ function timelineListStateFor(identity: string): {
     workGroupViewState: rememberedPosition?.disclosures?.workGroupState ?? {
       scrollPositions: new Map(),
       expandedEntries: new Set(),
+      collapsedEntries: new Set(),
     },
   };
 }
@@ -468,6 +471,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [expandedWorkGroupIds, setExpandedWorkGroupIds] = useState<ReadonlySet<string>>(
     () => listState.rememberedPosition?.disclosures?.workGroups ?? new Set(),
   );
+  const transcriptView = useClientSettings((settings) => settings.transcriptView);
+  const foldsOpenByDefault = opensByDefault(transcriptView, "fold");
+  const [collapsedRunIds, setCollapsedRunIds] = useState<ReadonlySet<RunId>>(() => new Set());
+  const [collapsedWorkGroupIds, setCollapsedWorkGroupIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
     () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
   );
@@ -526,27 +535,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // Turn and attempt folds reveal later rows rather than growing their own row.
   const onToggleTurnFold = (runId: RunId) => {
     preserveDisclosurePosition(`turn-fold:${runId}`);
-    setExpandedRunIds((existing) => {
-      const next = new Set(existing);
-      if (next.has(runId)) {
-        next.delete(runId);
-      } else {
-        next.add(runId);
-      }
-      return next;
-    });
+    const closing = visibleExpandedRunIds.has(runId);
+    setExpandedRunIds((existing) => toggledSet(existing, runId, !closing));
+    setCollapsedRunIds((existing) => toggledSet(existing, runId, closing && foldsOpenByDefault));
   };
   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
     preserveDisclosurePosition(anchorKey, true);
-    setExpandedWorkGroupIds((existing) => {
-      const next = new Set(existing);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
-      }
-      return next;
-    });
+    const closing = isWorkGroupExpanded(
+      { expandedWorkGroupIds, collapsedWorkGroupIds, workGroupsOpenByDefault: foldsOpenByDefault },
+      groupId,
+    );
+    setExpandedWorkGroupIds((existing) => toggledSet(existing, groupId, !closing));
+    setCollapsedWorkGroupIds((existing) =>
+      toggledSet(existing, groupId, closing && foldsOpenByDefault),
+    );
   };
   const onToggleAttemptFold = (attemptId: RunAttemptId) => {
     preserveDisclosurePosition(`attempt-fold:${attemptId}`);
@@ -606,17 +608,19 @@ const ConversationTimeline = memo(function ConversationTimeline({
     findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
   const revealedMessageId = citationRequest?.citation.messageId ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
-  const findFoldRunIds = findActive
-    ? timelineTurnFoldRunIdsByEntryId({
-        timelineEntries,
-        latestRun,
-        runningRunId,
-        isWorking,
-        runlessWorkActive,
-        toolCallVisibility,
-        revealedMessageId,
-      })
-    : null;
+  const turnFoldRunIds =
+    findActive || foldsOpenByDefault
+      ? timelineTurnFoldRunIdsByEntryId({
+          timelineEntries,
+          latestRun,
+          runningRunId,
+          isWorking,
+          runlessWorkActive,
+          toolCallVisibility,
+          revealedMessageId,
+        })
+      : null;
+  const findFoldRunIds = findActive ? turnFoldRunIds : null;
   const activeFindRunId =
     findActive && activeFindMatch ? findFoldRunIds?.get(activeFindMatch.entryId) : undefined;
   const [expandedFindRunId, setExpandedFindRunId] = useState<RunId | undefined>();
@@ -651,7 +655,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : undefined;
   if (citationRequest && citedEntry) {
     const citedRunId = (
-      findFoldRunIds ??
+      turnFoldRunIds ??
       timelineTurnFoldRunIdsByEntryId({
         timelineEntries,
         latestRun,
@@ -675,10 +679,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
       );
     }
   }
-  const visibleExpandedRunIds =
+  const findExpandedRunIds =
     !activeFindRunId || paintedExpandedRunIds.has(activeFindRunId)
       ? paintedExpandedRunIds
       : new Set(paintedExpandedRunIds).add(activeFindRunId);
+  const visibleExpandedRunIds = withDefaultOpen(
+    findExpandedRunIds,
+    collapsedRunIds,
+    turnFoldRunIds?.values() ?? [],
+    foldsOpenByDefault,
+  );
 
   const activeFindAttemptId = activeFindMatch
     ? timelineEntries.find((entry) => entry.id === activeFindMatch.entryId)?.attempt?.id
@@ -711,6 +721,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     expandedRunIds: visibleExpandedRunIds,
     expandedAttemptIds: visibleExpandedAttemptIds,
     expandedWorkGroupIds,
+    collapsedWorkGroupIds,
+    workGroupsOpenByDefault: foldsOpenByDefault,
     isWorking,
     runlessWorkActive,
     activeTurnStartedAt,
