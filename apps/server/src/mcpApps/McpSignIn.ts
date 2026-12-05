@@ -96,7 +96,7 @@ const make = Effect.gen(function* () {
       yield* mcpSignIn.complete({
         providerThread,
         server: input.server,
-        callbackUrl: input.callbackUrl,
+        ...(input.callbackUrl === undefined ? {} : { callbackUrl: input.callbackUrl }),
       });
       return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
     },

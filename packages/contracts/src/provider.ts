@@ -58,8 +58,11 @@ export type ProviderMcpSignInStartResult = typeof ProviderMcpSignInStartResult.T
 
 export const ProviderMcpSignInCompleteInput = Schema.Struct({
   ...ProviderMcpSignInStartInput.fields,
-  /** The address the browser was sent to after approving, usually a localhost page. */
-  callbackUrl: TrimmedNonEmptyString.check(Schema.isMaxLength(16_384)),
+  /**
+   * The address the browser was sent to after approving, usually a localhost page.
+   * Omitted to only check whether the agent's own callback page already finished the sign-in.
+   */
+  callbackUrl: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(16_384))),
 });
 export type ProviderMcpSignInCompleteInput = typeof ProviderMcpSignInCompleteInput.Type;
 
@@ -75,6 +78,8 @@ export class ProviderMcpSignInError extends Schema.TaggedError<ProviderMcpSignIn
   {
     server: Schema.String,
     detail: Schema.String,
+    /** No callback has reached the agent yet, so a client may keep waiting. */
+    unfinished: Schema.optional(Schema.Boolean),
   },
 ) {
   override get message(): string {

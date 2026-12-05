@@ -761,7 +761,8 @@ export interface ProviderAdapterV2McpSignIn {
   readonly complete: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly server: string;
-    readonly callbackUrl: string;
+    /** Omitted to only check whether the agent's own callback page finished the sign-in. */
+    readonly callbackUrl?: string;
   }) => Effect.Effect<void, ProviderMcpSignInError | ProviderAdapterV2Error>;
 }
 

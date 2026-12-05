@@ -1,8 +1,16 @@
-import type { EnvironmentId, ProviderThreadId, ThreadId } from "@t3tools/contracts";
+import {
+  ProviderMcpSignInError,
+  type EnvironmentId,
+  type ProviderThreadId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT } from "gt-react";
+import * as Cause from "effect/Cause";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
@@ -28,11 +36,18 @@ type SignIn =
   | { readonly phase: "failed"; readonly url: string | null; readonly message: string };
 
 const stopRowToggle = (event: KeyboardEvent<HTMLElement>) => event.stopPropagation();
+const SIGN_IN_CHECK_INTERVAL_MS = 3_000;
+const isSignInError = Schema.is(ProviderMcpSignInError);
+const isUnfinished = (cause: Cause.Cause<unknown>) => {
+  const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+  return isSignInError(error) && error.unfinished === true;
+};
 
 /**
  * Signs an MCP server in from the notice that says it needs one. The agent
- * keeps the credential; the user approves in a browser, then pastes back the
- * address it lands on, which is often a localhost page on another machine.
+ * keeps the credential; the user approves in a browser. When that browser can
+ * reach the agent's own callback page the sign-in finishes by itself; otherwise
+ * the user pastes back the address it lands on, often a localhost page on another machine.
  */
 export function McpSignInAction({
   environmentId,
@@ -61,8 +76,7 @@ export function McpSignInAction({
   const [callbackUrl, setCallbackUrl] = useState("");
   // Counts attempts, so a result that lands after a close or a restart changes nothing.
   const attempt = useRef(0);
-  if (!allowed) return null;
-
+  const waiting = signIn?.phase === "ready" ? signIn.url : null;
   const input = { threadId, providerThreadId, server };
   const close = () => {
     attempt.current += 1;
@@ -72,6 +86,31 @@ export function McpSignInAction({
     close();
     toastManager.add({ type: "success", title: gt`Signed in to ${{ server }}` });
   };
+  const checkSignedIn = useEffectEvent(async (current: number, url: string) => {
+    const result = await complete({ environmentId, input });
+    if (current !== attempt.current) return;
+    if (result._tag === "Success") {
+      done();
+    } else if (!isUnfinished(result.cause)) {
+      setSignIn({ phase: "failed", url, message: formatEnvironmentQueryError(result.cause) });
+    }
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the environment until the agent's own callback page finishes the sign-in
+  useEffect(() => {
+    if (waiting === null) return;
+    const current = attempt.current;
+    let checking = false;
+    const timer = setInterval(() => {
+      if (checking) return;
+      checking = true;
+      void checkSignedIn(current, waiting).finally(() => {
+        checking = false;
+      });
+    }, SIGN_IN_CHECK_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [waiting]);
+  if (!allowed) return null;
+
   const begin = async () => {
     const current = ++attempt.current;
     setSignIn({ phase: "starting" });
@@ -88,7 +127,7 @@ export function McpSignInAction({
   };
   const finish = async (url: string) => {
     if (callbackUrl.trim().length === 0) return;
-    const current = attempt.current;
+    const current = ++attempt.current;
     setSignIn({ phase: "finishing", url });
     const result = await complete({
       environmentId,
@@ -132,8 +171,8 @@ export function McpSignInAction({
             <DialogTitle>{gt`Sign in to ${{ server }}`}</DialogTitle>
             <DialogDescription>
               <T>
-                Approve access in your browser. It then opens a page that may not load: copy that
-                page's address and paste it here.
+                Approve access in your browser. This closes by itself once you're signed in. If the
+                page your browser opens doesn't load, copy its address and paste it here.
               </T>
             </DialogDescription>
           </DialogHeader>

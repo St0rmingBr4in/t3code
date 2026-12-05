@@ -9868,6 +9868,13 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               // A browser on this machine may already have opened Codex's callback page.
               let delivered = true;
               if (!(yield* Deferred.isDone(signIn.succeeded))) {
+                if (callbackUrl === undefined) {
+                  return yield* new ProviderMcpSignInError({
+                    server,
+                    detail: `The sign-in to ${server} isn't finished yet.`,
+                    unfinished: true,
+                  });
+                }
                 const callback = yield* Effect.try({
                   try: () => oauthCallbackUrl(callbackUrl, signIn.redirectUri, signIn.state),
                   catch: () =>
