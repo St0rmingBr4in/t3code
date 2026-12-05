@@ -4112,7 +4112,15 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
       "mcpServerStatus" | "readMcpResource" | "callMcpTool"
     > &
-      Partial<Pick<ClaudeAdapterV2.ClaudeAgentSdkQuerySession, "listPermissionRules">>;
+      Partial<
+        Pick<
+          ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
+          | "listPermissionRules"
+          | "mcpAuthenticate"
+          | "mcpSubmitOAuthCallbackUrl"
+          | "reconnectMcpServer"
+        >
+      >;
     readonly environment?: NodeJS.ProcessEnv;
     readonly onSessionInit?: (cwd: string) => Effect.Effect<void>;
     readonly subagentLaunchToolUseId?: string;
@@ -4298,9 +4306,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   (() => Effect.die("unexpected MCP resource read")),
                 callMcpTool:
                   options?.mcp?.callMcpTool ?? (() => Effect.die("unexpected MCP tool call")),
-                mcpAuthenticate: () => Effect.die("unexpected MCP sign-in"),
-                mcpSubmitOAuthCallbackUrl: () => Effect.die("unexpected MCP sign-in"),
-                reconnectMcpServer: () => Effect.die("unexpected MCP reconnect"),
+                mcpAuthenticate:
+                  options?.mcp?.mcpAuthenticate ?? (() => Effect.die("unexpected MCP sign-in")),
+                mcpSubmitOAuthCallbackUrl:
+                  options?.mcp?.mcpSubmitOAuthCallbackUrl ??
+                  (() => Effect.die("unexpected MCP sign-in")),
+                reconnectMcpServer:
+                  options?.mcp?.reconnectMcpServer ??
+                  (() => Effect.die("unexpected MCP reconnect")),
                 listPermissionRules: options?.mcp?.listPermissionRules ?? Effect.succeed([]),
                 stopTask: options?.stopTask ?? (() => Effect.void),
                 interrupt: options?.interrupt ?? Effect.void,
@@ -8089,6 +8102,69 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           : [],
       );
       assert.deepEqual(signIns, ["linear"]);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
+  it.effect("checks an MCP sign-in without an address until Claude's own page finishes it", () =>
+    Effect.gen(function* () {
+      let linearStatus: "needs-auth" | "connected" = "needs-auth";
+      const submitted: Array<string> = [];
+      const harness = yield* makeWakeHarnessWithOptions({
+        mcp: {
+          mcpServerStatus: Effect.sync(() => [{ name: "linear", status: linearStatus }]),
+          readMcpResource: () => Effect.die("unexpected MCP resource read"),
+          callMcpTool: () => Effect.die("unexpected MCP tool call"),
+          mcpAuthenticate: () => Effect.succeed("https://auth.example.test/authorize"),
+          mcpSubmitOAuthCallbackUrl: ({ callbackUrl }) =>
+            Effect.sync(() => {
+              submitted.push(callbackUrl);
+            }),
+          reconnectMcpServer: () => Effect.void,
+        },
+      });
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("mcp-sign-in-check"),
+          text: "Plan the sprint",
+          attachments: [],
+        }),
+      );
+      yield* harness.offerAndWait(
+        makeResultFrame({ uuid: "mcp-sign-in-check-result", result: "Planned" }),
+      );
+      yield* Queue.take(harness.terminalReceipts);
+      const providerThread = harness.events.findLast(
+        (
+          event,
+        ): event is Extract<
+          ProviderAdapter.ProviderAdapterV2Event,
+          { type: "provider_thread.updated" }
+        > => event.type === "provider_thread.updated",
+      )!.providerThread;
+      const signIn = harness.runtime.mcpSignIn!;
+      yield* signIn.start({ providerThread, server: "linear" });
+
+      const unfinished = yield* signIn
+        .complete({ providerThread, server: "linear" })
+        .pipe(Effect.flip);
+      assert.propertyVal(unfinished, "unfinished", true);
+
+      linearStatus = "connected";
+      yield* signIn.complete({ providerThread, server: "linear" });
+      assert.deepEqual(submitted, []);
     }).pipe(
       Effect.scoped,
       Effect.provide(
