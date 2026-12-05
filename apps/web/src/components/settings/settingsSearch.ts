@@ -545,6 +545,16 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "transcript-view",
+    title: msg("Transcript view"),
+    to: "/settings/chat",
+    searchTerms: [
+      msg(
+        "transcript view verbose thinking normal expand open by default reasoning tool output worked for folds",
+      ),
+    ],
+  },
+  {
     id: "screen-reader-announcements",
     title: msg("Screen reader announcements"),
     to: "/settings/chat",

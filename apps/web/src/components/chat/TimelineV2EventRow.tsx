@@ -1,4 +1,6 @@
 import { WorkLogBlock } from "./WorkLog";
+import { useClientSettings } from "../../hooks/useSettings";
+import { isOpen, opensByDefault, setEntryOpen } from "./transcriptView";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { environmentThreadDetails } from "../../state/threads";
@@ -91,8 +93,14 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
   const gt = useGT();
   const m = useMessages();
   const groupId = `subagent-group:${row.id}`;
+  const transcriptView = useClientSettings((settings) => settings.transcriptView);
   const [expanded, setExpanded] = useState(() =>
-    ctx.workGroupViewState.expandedEntries.has(groupId),
+    isOpen(
+      ctx.workGroupViewState.expandedEntries,
+      ctx.workGroupViewState.collapsedEntries,
+      opensByDefault(transcriptView, "fold"),
+      groupId,
+    ),
   );
   const members = (row.subagents ?? [row.projectedItem]).flatMap(({ item }) =>
     item.type === "subagent" ? [item] : [],
@@ -126,8 +134,7 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
   );
   const toggleExpanded = (open: boolean) => {
     ctx.onToggleWorkEntry(row.id);
-    if (open) ctx.workGroupViewState.expandedEntries.add(groupId);
-    else ctx.workGroupViewState.expandedEntries.delete(groupId);
+    setEntryOpen(ctx.workGroupViewState, groupId, open);
     setExpanded(open);
   };
   return (
