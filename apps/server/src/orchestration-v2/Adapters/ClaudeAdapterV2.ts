@@ -407,6 +407,9 @@ const WORKFLOW_MEMBER_TRANSCRIPT_FLUSH_MS = 500;
 // A steer waits at most this long, from its request, for its foreground
 // subagents to move to the background before it is sent.
 const BACKGROUND_MOVE_TIMEOUT_MS = 5_000;
+// The CLI's OAuth callback page lives in its process, so an approval needs the process to outlast the idle timeout.
+// Like a scheduled wakeup, a pending sign-in also holds off worktree and provider switches until it ends or expires.
+const MCP_SIGN_IN_HOLD_MS = 10 * 60 * 1000;
 // How long a Stop waits for the CLI to exit before the user is offered Force stop.
 const CLAUDE_STOP_CONFIRM_TIMEOUT_MS = 10_000;
 // A wake turn waits at most this long for the CLI to apply a changed model selection.
@@ -6862,6 +6865,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         const goalCheckedTurns = new Set<string>();
         // Background subagents can finish after root settlement; retain their registry for wake evidence and hydration.
         const sessionSubagentsByTaskId = yield* Ref.make(new Map<string, ActiveClaudeSubagent>());
+        const mcpSignInsStartedAt = new Map<string, number>();
         const sessionSubagentTaskIdsByToolUseId = yield* Ref.make(new Map<string, string>());
         // Claude may never answer a background move; later steers must wait on the same request.
         const backgroundMovesByToolUseId = new Map<string, Fiber.Fiber<void>>();
@@ -15835,6 +15839,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ) {
               return true;
             }
+            const now = yield* Clock.currentTimeMillis;
+            for (const [server, startedAt] of mcpSignInsStartedAt) {
+              if (now - startedAt < MCP_SIGN_IN_HOLD_MS) return true;
+              mcpSignInsStartedAt.delete(server);
+            }
             for (const roster of (yield* Ref.get(pendingBackgroundTasksByNativeThread)).values()) {
               if (roster.size > 0) {
                 return true;
@@ -16152,6 +16161,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     }),
                 ),
               );
+              if (authorizationUrl === null) mcpSignInsStartedAt.delete(server);
+              else mcpSignInsStartedAt.set(server, yield* Clock.currentTimeMillis);
               return { authorizationUrl };
             }),
             complete: Effect.fn("ClaudeAdapterV2.mcpSignIn.complete")(function* ({
@@ -16165,7 +16176,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 Effect.mapError(() => fail(`Claude couldn't finish the sign-in to ${server}.`)),
               );
               // A browser on this machine may already have finished it on Claude's own page.
-              if (statuses.find((status) => status.name === server)?.status === "connected") return;
+              if (statuses.find((status) => status.name === server)?.status === "connected") {
+                mcpSignInsStartedAt.delete(server);
+                return;
+              }
               if (callbackUrl === undefined) {
                 return yield* new ProviderMcpSignInError({
                   server,
@@ -16187,6 +16201,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     ),
                   ),
                 );
+              mcpSignInsStartedAt.delete(server);
               // The CLI reconnects after its own callback page, but not after a pasted address.
               yield* liveQuery.query
                 .reconnectMcpServer(server)

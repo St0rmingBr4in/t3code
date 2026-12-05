@@ -8161,7 +8161,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         > => event.type === "provider_thread.updated",
       )!.providerThread;
       const signIn = harness.runtime.mcpSignIn!;
+      const pending = harness.runtime.hasPendingBackgroundWork!;
       yield* signIn.start({ providerThread, server: "linear" });
+      assert.isTrue(yield* pending);
 
       const unfinished = yield* signIn
         .complete({ providerThread, server: "linear" })
@@ -8171,6 +8173,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       linearStatus = "connected";
       yield* signIn.complete({ providerThread, server: "linear" });
       assert.deepEqual(submitted, []);
+      assert.isFalse(yield* pending);
+
+      linearStatus = "needs-auth";
+      yield* signIn.start({ providerThread, server: "linear" });
+      yield* TestClock.adjust("11 minutes");
+      assert.isFalse(yield* pending);
     }).pipe(
       Effect.scoped,
       Effect.provide(
