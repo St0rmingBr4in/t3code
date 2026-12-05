@@ -1,0 +1,33 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sync-upstream
+
+jobs:
+  sync:
+    if: github.repository == 'St0rmingBr4in/t3code'
+    runs-on: ubuntu-latest
+    env:
+      # A personal token: GITHUB_TOKEN can't push upstream's workflow file changes.
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+    steps:
+      - name: Update main from upstream
+        run: gh repo sync "$GITHUB_REPOSITORY" --branch main
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: build
+          fetch-depth: 0
+          token: ${{ env.GH_TOKEN }}
+      - name: Merge main into build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
+          git push origin build
