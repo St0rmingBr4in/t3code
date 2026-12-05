@@ -37,7 +37,7 @@ import {
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { useClientSettings } from "../../hooks/useSettings";
-import { workEntryIsOpen } from "./transcriptView";
+import { setEntryOpen, workEntryIsOpen } from "./transcriptView";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
@@ -377,7 +377,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       : undefined;
   const groupView = use(WorkGroupViewCtx);
   const viewState = groupView?.state ?? ctx.workGroupViewState;
-  const { expandedEntries, collapsedEntries } = viewState;
   const transcriptView = useClientSettings((settings) => settings.transcriptView);
   const [expanded, setExpanded] = useState(() =>
     workEntryIsOpen(viewState, transcriptView, workEntry),
@@ -387,13 +386,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
     else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
-    if (next) {
-      expandedEntries.add(workEntry.id);
-      collapsedEntries.delete(workEntry.id);
-    } else {
-      expandedEntries.delete(workEntry.id);
-      collapsedEntries.add(workEntry.id);
-    }
+    setEntryOpen(viewState, workEntry.id, next);
     setExpanded(next);
     syncLayout();
   };
